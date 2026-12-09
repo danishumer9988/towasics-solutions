@@ -11,6 +11,14 @@ const FONT_SIZES = [
   { value: '7', label: 'XX-Large' },
 ];
 
+const LINE_HEIGHTS = [
+  { value: '1', label: '1.0' },
+  { value: '1.15', label: '1.15' },
+  { value: '1.5', label: '1.5' },
+  { value: '2', label: '2.0' },
+  { value: '2.5', label: '2.5' },
+];
+
 /* Find the nearest td/th ancestor of a selection node */
 const getClosestCell = (node) => {
   if (!node) return null;
@@ -30,11 +38,16 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
   const [tableHover, setTableHover] = useState({ rows: 0, cols: 0 });
   const [tableState, setTableState] = useState({ inTable: false, rows: 0, cols: 0 });
 
+  // Custom Table Inputs
+  const [customRows, setCustomRows] = useState(3);
+  const [customCols, setCustomCols] = useState(3);
+
   const [active, setActive] = useState({
     bold: false, italic: false, underline: false, strike: false,
     ul: false, ol: false, blockquote: false,
     h1: false, h2: false, h3: false, h4: false, p: false,
     alignLeft: false, alignCenter: false, alignRight: false, alignJustify: false,
+    link: false,
   });
 
   /* Sync external changes */
@@ -44,10 +57,7 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
     }
   }, [value]);
 
-  /*
-   * FIX: Completely replaced queryCommandState with 100% accurate DOM traversal.
-   * This fixes the double-click issue where H2 was falsely triggering the B (Bold) button.
-   */
+  /* Refresh active formats */
   const refreshActiveFormats = useCallback(() => {
     if (!editorRef.current) return;
     const sel = window.getSelection();
@@ -55,7 +65,6 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
     const range = sel.getRangeAt(0);
     if (!editorRef.current.contains(range.commonAncestorContainer)) return;
 
-    // Use startContainer to get the actual cursor position
     let node = range.startContainer;
     if (node.nodeType === Node.TEXT_NODE) node = node.parentNode;
 
@@ -64,13 +73,13 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
       ul: false, ol: false, blockquote: false,
       h1: false, h2: false, h3: false, h4: false, p: false,
       alignLeft: false, alignCenter: false, alignRight: false, alignJustify: false,
+      link: false,
     };
 
     let curr = node;
     let foundBlock = false;
     let foundAlign = false;
 
-    // Walk up the DOM tree from the cursor to the editor root
     while (curr && curr !== editorRef.current) {
       if (curr.nodeType === Node.ELEMENT_NODE) {
         const tag = curr.tagName.toLowerCase();
@@ -90,8 +99,9 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
         if (tag === 'ul') state.ul = true;
         if (tag === 'ol') state.ol = true;
         if (tag === 'blockquote') state.blockquote = true;
+        if (tag === 'a') state.link = true;
 
-        // Inline formatting (Strictly checking tags/styles, ignoring natural H1-H4 boldness)
+        // Inline formatting
         if (tag === 'b' || tag === 'strong' || style.fontWeight === 'bold' || style.fontWeight === '700') {
           state.bold = true;
         }
@@ -117,13 +127,11 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
       curr = curr.parentNode;
     }
 
-    // Defaults if not found
     if (!foundBlock) state.p = true;
     if (!foundAlign) state.alignLeft = true;
 
     setActive(state);
 
-    /* Detect whether the cursor is inside a table */
     const cell = getClosestCell(sel.anchorNode);
     const table = cell ? cell.closest('table') : null;
     setTableState({
@@ -133,11 +141,9 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
     });
   }, []);
 
-  /* Attach listeners so highlight follows the cursor */
   useEffect(() => {
     let rafId;
     const handler = () => {
-      // requestAnimationFrame ensures the selection state is fully settled on double clicks
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => {
         refreshActiveFormats();
@@ -150,7 +156,6 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
     };
   }, [refreshActiveFormats]);
 
-  /* Close table picker on outside click */
   useEffect(() => {
     if (!showTablePicker) return;
     const handler = (e) => {
@@ -165,7 +170,6 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
     return () => document.removeEventListener('mousedown', handler);
   }, [showTablePicker]);
 
-  /* Save / restore selection for popups & dropdowns */
   const saveSelection = () => {
     const sel = window.getSelection();
     if (sel && sel.rangeCount > 0 && editorRef.current?.contains(sel.anchorNode)) {
@@ -198,8 +202,21 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
 
   const handleLink = (e) => {
     e.preventDefault();
+    if (active.link) {
+      execCmd('unlink');
+      return;
+    }
+    saveSelection();
     const url = prompt('Enter the link URL (e.g., https://example.com):');
-    if (url) execCmd('createLink', url);
+    if (url) {
+      restoreSelection();
+      execCmd('createLink', url);
+    }
+  };
+
+  const handleUnlink = (e) => {
+    e.preventDefault();
+    execCmd('unlink');
   };
 
   const handleImageUploadClick = (e) => {
@@ -230,13 +247,43 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
     }
   };
 
-  /* Font size — restore selection first, force <font size="N"> output */
+  /* Font size */
   const handleFontSizeChange = (e) => {
     const sizeValue = e.target.value;
     if (!sizeValue) return;
     restoreSelection();
     document.execCommand('styleWithCSS', false, false);
     document.execCommand('fontSize', false, sizeValue);
+    handleInput();
+    e.target.value = '';
+  };
+
+  /* NEW: Font Color */
+  const handleColorChange = (e) => {
+    const color = e.target.value;
+    if (!color) return;
+    restoreSelection();
+    document.execCommand('styleWithCSS', false, true);
+    document.execCommand('foreColor', false, color);
+    handleInput();
+  };
+
+  /* NEW: Line Spacing */
+  const handleLineHeightChange = (e) => {
+    const height = e.target.value;
+    if (!height) return;
+    restoreSelection();
+
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return;
+    let node = sel.getRangeAt(0).startContainer;
+    if (node.nodeType === Node.TEXT_NODE) node = node.parentNode;
+
+    // Find the closest block element and apply line-height
+    const block = node.closest('p, h1, h2, h3, h4, li, blockquote, div');
+    if (block && editorRef.current.contains(block)) {
+      block.style.lineHeight = height;
+    }
     handleInput();
     e.target.value = '';
   };
@@ -372,10 +419,8 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
     }
   };
 
-  /* Prevent losing selection when clicking toolbar buttons */
   const handleButtonMouseDown = (e) => e.preventDefault();
 
-  /* Smart paste: clean up inline styles (like white backgrounds) from pasted content */
   const handlePaste = (e) => {
     e.preventDefault();
     const clipboard = e.clipboardData || window.clipboardData;
@@ -385,11 +430,9 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
     const text = clipboard.getData('text/plain') || '';
 
     if (html) {
-      // Create a temporary DOM element to parse the pasted HTML
       const tempDiv = document.createElement('div');
       tempDiv.innerHTML = html;
 
-      // Find all elements and strip out background colors, weird fonts, and classes
       const elements = tempDiv.querySelectorAll('*');
       elements.forEach((el) => {
         el.style.backgroundColor = '';
@@ -406,7 +449,6 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
 
       document.execCommand('insertHTML', false, tempDiv.innerHTML);
     } else {
-      // Insert as plain text if no HTML
       document.execCommand('insertText', false, text);
     }
 
@@ -447,7 +489,7 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
 
         <span className="w-px h-6 bg-gray-200 mx-1"></span>
 
-        {/* Font size */}
+        {/* Font size & Line Height */}
         <select
           onMouseDown={saveSelection}
           onChange={handleFontSizeChange}
@@ -460,6 +502,30 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
             <option key={s.value} value={s.value}>{s.label}</option>
           ))}
         </select>
+
+        <select
+          onMouseDown={saveSelection}
+          onChange={handleLineHeightChange}
+          defaultValue=""
+          className="px-2 py-1 text-xs bg-white border border-gray-300 rounded hover:bg-gray-100 cursor-pointer"
+          title="Line Spacing"
+        >
+          <option value="" disabled>Spacing</option>
+          {LINE_HEIGHTS.map((h) => (
+            <option key={h.value} value={h.value}>{h.label}</option>
+          ))}
+        </select>
+
+        {/* NEW: Font Color Picker */}
+        <div className="relative flex items-center px-1" title="Text Color">
+          <input
+            type="color"
+            onMouseDown={saveSelection}
+            onChange={handleColorChange}
+            className="w-6 h-6 p-0 border-0 cursor-pointer bg-transparent rounded"
+            defaultValue="#000000"
+          />
+        </div>
 
         <span className="w-px h-6 bg-gray-200 mx-1"></span>
 
@@ -486,16 +552,19 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
 
         <span className="w-px h-6 bg-gray-200 mx-1"></span>
 
-        {/* Link, Image, Table, HR */}
-        <button type="button" onMouseDown={handleButtonMouseDown} onClick={handleLink} className="p-1.5 text-gray-700 hover:bg-gray-200 active:bg-gray-300 rounded text-sm" title="Insert Link">
+        {/* Link, Unlink, Image, Table, HR */}
+        <button type="button" onMouseDown={handleButtonMouseDown} onClick={handleLink} className={btnClass(active.link, 'text-sm')} title={active.link ? "Edit Link" : "Insert Link"}>
           <i className="fa-solid fa-link"></i>
+        </button>
+        <button type="button" onMouseDown={handleButtonMouseDown} onClick={handleUnlink} className="p-1.5 text-gray-700 hover:bg-gray-200 active:bg-gray-300 rounded text-sm" title="Remove Link">
+          <i className="fa-solid fa-link-slash"></i>
         </button>
         <button type="button" onMouseDown={handleButtonMouseDown} onClick={handleImageUploadClick} disabled={uploading} className="p-1.5 text-gray-700 hover:bg-gray-200 active:bg-gray-300 rounded text-sm flex items-center gap-1" title="Insert Image">
           <i className="fa-solid fa-image"></i>
           {uploading && <span className="text-[10px] text-brand-600">…</span>}
         </button>
 
-        {/* Table with grid picker */}
+        {/* Table with grid picker & Custom Size */}
         <div className="relative" ref={tableButtonRef}>
           <button
             type="button"
@@ -509,7 +578,7 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
           {showTablePicker && (
             <div
               ref={tablePickerRef}
-              className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 z-50"
+              className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 z-50 min-w-[180px]"
             >
               <div className="text-[11px] text-gray-500 mb-1.5 text-center">
                 {tableHover.rows > 0 ? `${tableHover.rows} × ${tableHover.cols}` : 'Select size'}
@@ -535,6 +604,40 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
                   })}
                 </div>
               ))}
+
+              {/* NEW: Custom Table Size Inputs */}
+              <div className="mt-3 pt-2 border-t border-gray-200 flex flex-col items-center">
+                <span className="text-[10px] text-gray-500 mb-1">Custom Size (Any number)</span>
+                <div className="flex items-center gap-1">
+                  <input
+                    type="number"
+                    min="1"
+                    max="50"
+                    value={customRows}
+                    onChange={(e) => setCustomRows(Number(e.target.value))}
+                    className="w-10 text-xs border border-gray-300 rounded text-center py-0.5"
+                    placeholder="Rows"
+                  />
+                  <span className="text-xs text-gray-500">×</span>
+                  <input
+                    type="number"
+                    min="1"
+                    max="20"
+                    value={customCols}
+                    onChange={(e) => setCustomCols(Number(e.target.value))}
+                    className="w-10 text-xs border border-gray-300 rounded text-center py-0.5"
+                    placeholder="Cols"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => insertTable(customRows, customCols)}
+                    className="ml-1 px-2 py-0.5 bg-[#0a85a7] text-white text-[10px] rounded hover:bg-[#097390] transition"
+                  >
+                    Add
+                  </button>
+                </div>
+              </div>
+
             </div>
           )}
         </div>

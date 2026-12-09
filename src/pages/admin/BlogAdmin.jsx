@@ -16,7 +16,7 @@ export default function BlogAdmin() {
   const [error, setError] = useState('')
   const [confirmId, setConfirmId] = useState(null)
   const [deleting, setDeleting] = useState(false)
-  const [togglingId, setTogglingId] = useState(null)   // NEW
+  const [togglingId, setTogglingId] = useState(null)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -56,7 +56,7 @@ export default function BlogAdmin() {
     }
   }
 
-  /* ---------- NEW: toggle published ---------- */
+  /* ---------- toggle published/hidden ---------- */
   const togglePublished = async (blog) => {
     if (togglingId) return
     setTogglingId(blog._id)
@@ -78,7 +78,7 @@ export default function BlogAdmin() {
   }
 
   const publishedCount = blogs.filter(isBlogPublished).length
-  const draftCount = blogs.length - publishedCount
+  const hiddenCount = blogs.length - publishedCount
 
   return (
     <AdminLayout>
@@ -112,7 +112,7 @@ export default function BlogAdmin() {
           </span>
           <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-100 text-xs font-medium text-amber-700">
             <i className="fa-solid fa-eye-slash"></i>
-            {draftCount} draft{draftCount === 1 ? '' : 's'}
+            {hiddenCount} hidden
           </span>
         </div>
       )}
@@ -147,22 +147,22 @@ export default function BlogAdmin() {
             return (
               <Card key={b._id} className="overflow-hidden flex flex-col">
                 {b.featuredImage && (
-                  <div className="h-44 bg-gray-100 overflow-hidden">
-                    <img src={b.featuredImage} alt="" className="w-full h-full object-cover" />
+                  <div className="h-44 bg-gray-100 overflow-hidden flex items-center justify-center p-2">
+                    <img src={b.featuredImage} alt="" className="w-full h-full object-contain" />
                   </div>
                 )}
                 <div className="p-5 flex-1 flex flex-col">
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
-                    {/* NEW: Published toggle */}
+                    {/* Published / Hidden toggle */}
                     <button
                       type="button"
                       onClick={() => togglePublished(b)}
                       disabled={busy}
-                      title={published ? 'Click to unpublish (move to draft)' : 'Click to publish'}
+                      title={published ? 'Click to hide this post from the public site' : 'Click to publish this post'}
                       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold transition cursor-pointer disabled:opacity-60 disabled:cursor-wait ${
                         published
                           ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                          : 'bg-amber-50 text-amber-700 hover:bg-amber-100'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                       }`}
                     >
                       {busy ? (
@@ -170,7 +170,7 @@ export default function BlogAdmin() {
                       ) : (
                         <i className={`fa-solid ${published ? 'fa-eye' : 'fa-eye-slash'} text-[10px]`}></i>
                       )}
-                      {published ? 'Published' : 'Draft'}
+                      {published ? 'Published' : 'Hidden'}
                     </button>
 
                     {b.isFeatured && <Badge tone="warning">Featured</Badge>}

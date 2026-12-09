@@ -77,16 +77,16 @@ export default function Blog() {
         imageAlt="Blog Illustration"
       />
 
-       <section className="py-12 bg-white max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center border-b border-gray-100">
-        <div className="space-y-4 font-inter w-full mx-auto">
-          <h2 className="font-bold text-[20px] sm:text-[24px] capitalize" style={{ color: '#096078' }}>
-            Welcome to Our Data Scraping Insights
-          </h2>
-          <p className="font-medium text-[16px] text-slate-600 leading-relaxed pt-1 max-w-4xl mx-auto">
-            Stay updated with the latest trends, tips, and best practices in data scraping. Our blog is dedicated to helping businesses harness the power of data through insightful articles, case studies, and expert advice.
-          </p>
-        </div>
-      </section>
+      {/* <section className="py-12 bg-white max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center border-b border-gray-100">*/}
+      {/*  <div className="space-y-4 font-inter w-full mx-auto">*/}
+      {/*    <h2 className="font-bold text-[20px] sm:text-[24px] capitalize" style={{ color: '#096078' }}>*/}
+      {/*      Welcome to Our Data Scraping Insights*/}
+      {/*    </h2>*/}
+      {/*    <p className="font-medium text-[16px] text-slate-600 leading-relaxed pt-1 max-w-4xl mx-auto">*/}
+      {/*      Stay updated with the latest trends, tips, and best practices in data scraping. Our blog is dedicated to helping businesses harness the power of data through insightful articles, case studies, and expert advice.*/}
+      {/*    </p>*/}
+      {/*  </div>*/}
+      {/*</section>*/}
 
       {!loading && categories.length > 0 && (
         <section className="sticky top-16 z-40 bg-white/80 backdrop-blur-md border-b border-gray-100/60 shadow-sm">
@@ -148,25 +148,30 @@ export default function Blog() {
 
               return (
                 <div key={blog._id} className="bg-white rounded-xl overflow-hidden shadow-lg border border-gray-100 flex flex-col justify-between hover:shadow-2xl transition duration-300">
-                  <div className="h-52 w-full overflow-hidden bg-gray-100 relative">
+
+                  {/* Clickable Image Container */}
+                  <Link to={`/blogs/${blog.slug}`} className="block h-52 w-full overflow-hidden bg-gray-100 relative group flex items-center justify-center p-2">
                     <img
                       src={blog.featuredImage || "/assets/blogimage.png"}
                       alt={blog.title}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                       onError={(e) => { e.target.src = "/assets/blogimage.png" }}
                     />
                     {blog.category && (
-                      <span className="absolute top-3 left-3 bg-[#0a85a7] text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider">
+                      <span className="absolute top-3 left-3 bg-[#0a85a7] text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-md uppercase tracking-wider z-10">
                         {categories.find(c => c.slug === blog.category)?.name || blog.category}
                       </span>
                     )}
-                  </div>
+                  </Link>
 
                   <div className="p-6 flex flex-col flex-grow justify-between">
                     <div>
-                      <h3 className="text-lg md:text-xl font-bold text-[#0A85A7] leading-snug line-clamp-2">
-                        {blog.title}
-                      </h3>
+                      {/* Clickable Title */}
+                      <Link to={`/blogs/${blog.slug}`}>
+                        <h3 className="text-lg md:text-xl font-bold text-[#0A85A7] leading-snug line-clamp-2 hover:text-[#097390] transition-colors">
+                          {blog.title}
+                        </h3>
+                      </Link>
                       <p className="text-slate-600 text-sm leading-relaxed mt-3 mb-6 line-clamp-3 font-medium">
                         {textExcerpt}
                       </p>
@@ -180,7 +185,7 @@ export default function Blog() {
                         Read More
                       </Link>
 
-                      {/* NEW SHARE BUTTON */}
+                      {/* SHARE BUTTON */}
                       <button
                         type="button"
                         onClick={(e) => handleShare(e, blog)}

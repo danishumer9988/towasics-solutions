@@ -12,6 +12,15 @@ const nav = [
       { to: '/admin/logs',      label: 'System Logs', icon: 'fa-clipboard-list' },
     ],
   },
+    {
+    section: 'Audience',
+    items: [
+      { to: '/admin/contacts',   label: 'Form Submissions', icon: 'fa-inbox', statKey: 'contacts' },
+      { to: '/admin/estimates',  label: 'Ballpark Request',   icon: 'fa-calculator', statKey: 'estimates' },
+      { to: '/subscriptions',    label: 'Subscriptions',       icon: 'fa-envelope', statKey: 'subscriptions' },
+      { to: '/admin/users',      label: 'Users',               icon: 'fa-users' },
+    ],
+  },
   {
     section: 'Content',
     items: [
@@ -24,15 +33,7 @@ const nav = [
       { to: '/admin/terms',      label: 'Terms of Service', icon: 'fa-file-contract' },
     ],
   },
-  {
-    section: 'Audience',
-    items: [
-      { to: '/admin/contacts',   label: 'Form Submissions', icon: 'fa-inbox', statKey: 'contacts' },
-      { to: '/admin/estimates',  label: 'Ballpark Request',   icon: 'fa-calculator', statKey: 'estimates' },
-      { to: '/subscriptions',    label: 'Subscriptions',       icon: 'fa-envelope', statKey: 'subscriptions' },
-      { to: '/admin/users',      label: 'Users',               icon: 'fa-users' },
-    ],
-  },
+
 ]
 
 export default function AdminSidebar() {

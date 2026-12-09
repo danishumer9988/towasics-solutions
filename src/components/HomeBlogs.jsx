@@ -85,14 +85,15 @@ export default function HomeBlogs() {
             return (
               <div key={post._id} className="bg-white rounded-3xl overflow-hidden shadow-lg border border-gray-100 hover:shadow-xl transition-all flex flex-col justify-between">
                 <div>
-                  <div className="h-48 overflow-hidden bg-gray-50">
+                  {/* FIXED: Wrapped image in Link and changed to object-contain */}
+                  <Link to={`/blogs/${post.slug}`} className="block h-48 overflow-hidden bg-gray-50 relative group flex items-center justify-center p-2">
                     <img
                       src={post.featuredImage || "/assets/blogimage.png"}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                       alt={post.title}
                       onError={(e) => { e.target.src = "/assets/blogimage.png" }}
                     />
-                  </div>
+                  </Link>
                   <div className="p-6">
                     <Link to={`/blogs/${post.slug}`}>
                       <h3 className="text-xl font-bold text-[#086B87] mb-3 hover:text-brand-600 line-clamp-2 transition-colors">
@@ -110,7 +111,7 @@ export default function HomeBlogs() {
                     Read More →
                   </Link>
 
-                  {/* NEW SHARE BUTTON */}
+                  {/* SHARE BUTTON */}
                   <button
                     type="button"
                     onClick={(e) => handleShare(e, post)}
