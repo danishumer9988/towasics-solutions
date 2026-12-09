@@ -10,20 +10,26 @@ import { API_BASE_URL } from '../config'
 export default function BlogDetail() {
   const { slug } = useParams()
   const [blog, setBlog] = useState(null)
+  const [categories, setCategories] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    const fetchBlog = async () => {
+    const fetchData = async () => {
       setLoading(true)
       try {
-        const res = await axios.get(`${API_BASE_URL}/blogs/${slug}`)
-        const data = res.data
+        const [blogRes, catsRes] = await Promise.all([
+          axios.get(`${API_BASE_URL}/blogs/${slug}`),
+          axios.get(`${API_BASE_URL}/blog-categories`)
+        ])
+
+        const data = blogRes.data
         if (data && data.isPublished === false) {
           setError('Blog post not found')
           setBlog(null)
         } else {
           setBlog(data)
+          setCategories(Array.isArray(catsRes.data) ? catsRes.data : [])
         }
       } catch (err) {
         setError('Blog post not found')
@@ -33,7 +39,7 @@ export default function BlogDetail() {
       }
     }
     if (slug) {
-      fetchBlog()
+      fetchData()
     }
   }, [slug])
 
@@ -44,6 +50,8 @@ export default function BlogDetail() {
   const plainDescription = blog?.content
     ? blog.content.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 155)
     : ''
+
+  const categoryName = categories.find(c => c.slug === blog?.category)?.name || blog?.category || 'Blog'
 
   return (
     <div className="min-h-screen bg-brand-50 flex flex-col justify-between">
@@ -85,9 +93,22 @@ export default function BlogDetail() {
 
         <Navbar />
 
-        {/* Hero Section */}
+        {/* Hero Section - Title Size Reduced */}
         <PageHeader
-          title={loading ? 'Loading...' : blog?.title || 'Blog Post'}
+          title={
+            loading ? 'Loading...' : (
+              <span className="flex flex-col gap-1.5">
+                {/* Category Name */}
+                <span className="text-sm md:text-base font-bold uppercase tracking-wider opacity-80">
+                  {categoryName} <span className="mx-2">›</span>
+                </span>
+                {/* Main Title - Size made smaller */}
+                <span className="text-2xl md:text-3xl lg:text-4xl leading-tight">
+                  {blog?.title || 'Blog Post'}
+                </span>
+              </span>
+            )
+          }
           description={formattedDate}
           image="/assets/blog.png"
           imageAlt={blog?.title || 'Blog Post'}
@@ -101,9 +122,10 @@ export default function BlogDetail() {
             <div className="text-center py-10 text-red-500 font-semibold">{error}</div>
           ) : (
             <article className="prose max-w-none">
+
+              {/* Neeche wala Title waisa hi hai, isme koi change nahi kiya */}
               <h1 className="text-3xl md:text-4xl font-extrabold text-brand-850 mb-4">{blog.title}</h1>
 
-              {/* UPDATED: Removed Author & Avatar, Kept Only Date */}
               <div className="flex items-center gap-4 text-sm text-gray-500 font-semibold mb-8 border-b pb-4">
                 <span>{blog.createdAt ? new Date(blog.createdAt).toLocaleDateString() : 'N/A'}</span>
               </div>
