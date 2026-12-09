@@ -98,11 +98,9 @@ export default function BlogDetail() {
           title={
             loading ? 'Loading...' : (
               <span className="flex flex-col gap-1.5">
-                {/* Category Name */}
                 <span className="text-sm md:text-base font-bold uppercase tracking-wider opacity-80">
                   {categoryName} <span className="mx-2">›</span>
                 </span>
-                {/* Main Title - Size made smaller */}
                 <span className="text-2xl md:text-3xl lg:text-4xl leading-tight">
                   {blog?.title || 'Blog Post'}
                 </span>
@@ -123,7 +121,6 @@ export default function BlogDetail() {
           ) : (
             <article className="prose max-w-none">
 
-              {/* Neeche wala Title waisa hi hai, isme koi change nahi kiya */}
               <h1 className="text-3xl md:text-4xl font-extrabold text-brand-850 mb-4">{blog.title}</h1>
 
               <div className="flex items-center gap-4 text-sm text-gray-500 font-semibold mb-8 border-b pb-4">
@@ -131,8 +128,12 @@ export default function BlogDetail() {
               </div>
 
               {blog.featuredImage && (
-                <div className="mb-8 overflow-hidden rounded-2xl border">
-                  <img src={blog.featuredImage} alt={blog.title} className="w-full object-cover max-h-[400px]" />
+                <div className="mb-8 overflow-hidden rounded-2xl border bg-gray-50 flex items-center justify-center p-2">
+                  <img
+                    src={blog.featuredImage}
+                    alt={blog.title}
+                    className="w-full h-auto max-h-[500px] object-contain"
+                  />
                 </div>
               )}
 
